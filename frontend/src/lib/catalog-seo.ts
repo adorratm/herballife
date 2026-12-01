@@ -41,6 +41,43 @@ export function looksLikeHtml(value: string): boolean {
   return /<[a-z][\s\S]*>/i.test(value);
 }
 
+const GOOGLE_CATEGORY_PERSONAL_CARE = "Health & Beauty > Personal Care";
+const GOOGLE_CATEGORY_SNACKS =
+  "Food, Beverages & Tobacco > Food Items > Snack Foods";
+const GOOGLE_CATEGORY_SPORTS_DRINK =
+  "Food, Beverages & Tobacco > Beverages > Sports & Energy Drinks";
+
+function normalizeForMatch(value?: string | null): string {
+  return (value || "")
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ı/g, "i")
+    .replace(/ş/g, "s")
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ö/g, "o");
+}
+
+/**
+ * Google ürün kategorisi: önce sitedeki kategoriye (kişisel bakım, atıştırmalık,
+ * içecek) bakar; böylece takviye olmayan ürünler "Vitamins & Supplements"
+ * altında gönderilip Türkiye'deki takviye kısıtına takılmaz. Gerçek takviyeler
+ * takviye kategorisinde kalır.
+ */
+export function googleProductCategoryFor(product: {
+  kind?: string | null;
+  slug?: string | null;
+  category?: { slug?: string | null; name?: string | null } | null;
+}): string {
+  const cat = `${normalizeForMatch(product.category?.slug)} ${normalizeForMatch(product.category?.name)}`;
+  const slug = normalizeForMatch(product.slug);
+  if (/kisisel[- ]bakim|personal[- ]care/.test(cat)) return GOOGLE_CATEGORY_PERSONAL_CARE;
+  if (/atistirmalik|snack/.test(cat)) return GOOGLE_CATEGORY_SNACKS;
+  if (/spor-icecegi|sports-drink/.test(slug)) return GOOGLE_CATEGORY_SPORTS_DRINK;
+  if (/icecek|beverage/.test(cat)) return GOOGLE_CATEGORY_BEVERAGE;
+  return googleProductCategory(product.kind);
+}
+
 export function googleProductCategory(kind?: string | null): string {
   switch (kind) {
     case "herbal_tea":

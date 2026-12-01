@@ -10,7 +10,7 @@ import {
   formatCatalogMoney,
 } from "@/lib/catalog-feed";
 import {
-  googleProductCategory,
+  googleProductCategoryFor,
   merchantProductType,
   productGtin,
 } from "@/lib/catalog-seo";
@@ -105,7 +105,7 @@ export async function GET() {
         .join("\n");
       const currency = product.currency || "TRY";
       const variants = catalogActiveVariants(product);
-      const googleCategory = googleProductCategory(product.kind);
+      const googleCategory = googleProductCategoryFor(product);
       const productType = merchantProductType(product);
       const productGtinValue = productGtin(product);
 
