@@ -662,6 +662,24 @@ export class OrdersService {
       throw new BadRequestException('Bu talep zaten incelenmiş');
     }
 
+    // Kargo kesintisi iade tutarını sıfırlıyorsa talebi hiç değiştirmeden reddet
+    if (
+      dto.status === ReturnRequestStatus.APPROVED &&
+      dto.shippingDeduction != null &&
+      Number(dto.shippingDeduction) > 0 &&
+      request.order
+    ) {
+      const base =
+        dto.refundAmount != null && Number.isFinite(dto.refundAmount)
+          ? Number(dto.refundAmount)
+          : Number(request.order.total);
+      if (this.round2(base - Number(dto.shippingDeduction)) <= 0) {
+        throw new BadRequestException(
+          'Kargo kesintisi iade tutarından büyük veya eşit olamaz',
+        );
+      }
+    }
+
     request.status = dto.status;
     request.adminNote = dto.adminNote?.trim() || null;
     request.reviewedAt = new Date();
@@ -670,6 +688,10 @@ export class OrdersService {
 
     if (dto.status === ReturnRequestStatus.APPROVED) {
       const order = await this.findById(request.orderId);
+      const shippingDeduction =
+        dto.shippingDeduction != null && Number.isFinite(dto.shippingDeduction)
+          ? this.round2(Math.max(0, Number(dto.shippingDeduction)))
+          : 0;
       const previous = order.status;
       const targetStatus =
         request.type === ReturnRequestType.CANCEL
@@ -683,18 +705,25 @@ export class OrdersService {
         order.payment.status === PaymentStatus.SUCCESS
       ) {
         const paidAmount = Number(order.payment.amount || order.total);
-        let refundNum =
+        let grossNum =
           dto.refundAmount != null && Number.isFinite(dto.refundAmount)
             ? Number(dto.refundAmount)
             : paidAmount;
-        if (refundNum <= 0) {
-          throw new BadRequestException('İade tutarı 0’dan büyük olmalı');
+        if (grossNum > paidAmount) {
+          grossNum = paidAmount;
         }
-        if (refundNum > paidAmount) {
-          refundNum = paidAmount;
+        const refundNum = this.round2(grossNum - shippingDeduction);
+        if (refundNum <= 0) {
+          throw new BadRequestException(
+            shippingDeduction > 0
+              ? 'Kargo kesintisinden sonra iade tutarı 0’dan büyük olmalı'
+              : 'İade tutarı 0’dan büyük olmalı',
+          );
         }
         const refundAmountStr = refundNum.toFixed(2);
         saved.refundAmount = refundAmountStr;
+        saved.shippingDeduction =
+          shippingDeduction > 0 ? shippingDeduction.toFixed(2) : null;
         saved = await this.em.save(saved);
 
         try {
@@ -725,10 +754,23 @@ export class OrdersService {
           );
         }
       } else if (
-        dto.refundAmount != null &&
-        Number.isFinite(dto.refundAmount)
+        (dto.refundAmount != null && Number.isFinite(dto.refundAmount)) ||
+        shippingDeduction > 0
       ) {
-        saved.refundAmount = Number(dto.refundAmount).toFixed(2);
+        // Kapıda ödeme / havale: iade manuel yapılır, tutar kayıt için tutulur
+        const grossNum =
+          dto.refundAmount != null && Number.isFinite(dto.refundAmount)
+            ? Number(dto.refundAmount)
+            : Number(order.total);
+        const refundNum = this.round2(grossNum - shippingDeduction);
+        if (refundNum <= 0) {
+          throw new BadRequestException(
+            'Kargo kesintisinden sonra iade tutarı 0’dan büyük olmalı',
+          );
+        }
+        saved.refundAmount = refundNum.toFixed(2);
+        saved.shippingDeduction =
+          shippingDeduction > 0 ? shippingDeduction.toFixed(2) : null;
         saved = await this.em.save(saved);
       }
 
@@ -756,7 +798,13 @@ export class OrdersService {
         request.orderId,
         'return_approved',
         ['email'],
-        { status: targetStatus },
+        {
+          status: targetStatus,
+          ...(saved.refundAmount ? { refundAmount: saved.refundAmount } : {}),
+          ...(saved.shippingDeduction
+            ? { shippingDeduction: saved.shippingDeduction }
+            : {}),
+        },
       );
     } else {
       await this.notifications.enqueueOrderStatus(
@@ -767,6 +815,10 @@ export class OrdersService {
     }
 
     return saved;
+  }
+
+  private round2(n: number): number {
+    return Math.round(n * 100) / 100;
   }
 
   private assertReturnEligible(order: Order, type: ReturnRequestType): void {

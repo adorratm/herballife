@@ -17,7 +17,7 @@
   },
   "iptal-iade": {
     "title": "Cancellation & Returns Policy",
-    "content": "{{seller.name}} follows Turkish consumer law and the Distance Contracts Regulation.\n\n1. Order cancellation\nBefore payment or before shipment, email {{seller.email}} to cancel.\n\n2. Withdrawal (14 days)\nFrom delivery date, withdraw without reason via {{seller.email}}.\n\n3. Non-returnable items\nOpened food/supplements where hygiene prevents resale; personalized goods; used or damaged items (except defects).\n\n5. Refunds\nWithin 14 days after we receive and inspect the return, to the original payment method.\n\n7. Contact\n{{seller.name}} · {{seller.address}}\n{{seller.email}} · {{seller.phone}}"
+    "content": "{{seller.name}} follows Turkish consumer law and the Distance Contracts Regulation.\n\n1. Order cancellation\nBefore payment or before shipment, email {{seller.email}} to cancel.\n\n2. Withdrawal (14 days)\nFrom delivery date, withdraw without reason via {{seller.email}}.\n\n3. Non-returnable items\nOpened food/supplements where hygiene prevents resale; personalized goods; used or damaged items (except defects).\n\n4. Return shipping\nFree when sent with our designated carrier and the return code we provide. If you use another carrier, the shipping cost is yours and may be deducted from your refund. For defective or wrong items, return shipping is always on us.\n\n5. Refunds\nWithin 14 days after we receive and inspect the return, to the original payment method.\n\n7. Contact\n{{seller.name}} · {{seller.address}}\n{{seller.email}} · {{seller.phone}}"
   },
   "musteri-memnuniyeti": {
     "title": "Customer Satisfaction Policy",

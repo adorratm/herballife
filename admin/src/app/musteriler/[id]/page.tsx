@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
-import { formatAddress, ORDER_STATUS_LABELS } from '@/lib/order-display';
+import {
+  formatAddress,
+  ORDER_STATUS_LABELS,
+  paymentMethodLabel,
+  paymentStatusLabel,
+} from '@/lib/order-display';
 import { formatMoney } from '@/lib/utils';
 import type { CustomerDetail, Order } from '@/lib/types';
 
@@ -59,7 +64,7 @@ function OrderBlock({
       </ul>
       {order.payment ? (
         <p className="text-xs text-muted">
-          Ödeme: {order.payment.provider || '—'} · {order.payment.status || '—'}
+          Ödeme: {paymentMethodLabel(order.payment)} · {paymentStatusLabel(order.payment)}
         </p>
       ) : null}
       {(order.shipments || []).length ? (

@@ -282,4 +282,16 @@ export class ReviewReturnRequestDto {
   @IsNumber()
   @Min(0.01)
   refundAmount?: number;
+
+  /** Müşteriye yansıtılan kargo ücreti (TRY) — iade tutarından düşülür */
+  @ApiPropertyOptional({ example: 89.9 })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === '' || value === null || value === undefined
+      ? undefined
+      : Number(value),
+  )
+  @IsNumber()
+  @Min(0)
+  shippingDeduction?: number;
 }

@@ -351,6 +351,14 @@ export class NotificationsService {
       frontendUrl,
       adminUrl,
       opsEvent,
+      refundAmount:
+        typeof payload.context?.refundAmount === 'string'
+          ? payload.context.refundAmount
+          : undefined,
+      shippingDeduction:
+        typeof payload.context?.shippingDeduction === 'string'
+          ? payload.context.shippingDeduction
+          : undefined,
     };
 
     const recipientOverride = payload.recipientEmail?.trim() || undefined;

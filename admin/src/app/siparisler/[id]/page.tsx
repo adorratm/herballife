@@ -8,6 +8,8 @@ import {
   ORDER_STATUS_LABELS,
   formatAddress,
   resolveOrderSource,
+  paymentMethodLabel,
+  paymentStatusLabel,
 } from '@/lib/order-display';
 import { isStorePickup, shippingMethodLabel } from '@/lib/shipping';
 import { asArray, formatMoney } from '@/lib/utils';
@@ -395,8 +397,8 @@ export default function OrderDetailPage() {
             {order.payment ? (
               <div className="mt-3 border-t border-border-muted pt-3 text-xs text-muted">
                 <p className="mono uppercase text-accent">
-                  Ödeme · {order.payment.provider || '—'} ·{' '}
-                  {order.payment.status || '—'}
+                  Ödeme · {paymentMethodLabel(order.payment)} ·{' '}
+                  {paymentStatusLabel(order.payment)}
                 </p>
                 {order.payment.paymentId ? (
                   <p className="mono mt-1">ID: {order.payment.paymentId}</p>

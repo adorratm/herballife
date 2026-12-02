@@ -93,3 +93,41 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
   cancelled: 'İptal',
   refunded: 'İade',
 };
+
+/** Ödeme yöntemi (payments.provider) → Türkçe etiket */
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  paytr: 'Kredi / Banka Kartı',
+  iyzico: 'Kredi / Banka Kartı',
+  cod: 'Kapıda Ödeme',
+  bank_transfer: 'Havale / EFT',
+  trendyol: 'Trendyol',
+  trendyol_go_market: 'Trendyol Go Market',
+  hepsiburada: 'Hepsiburada',
+  n11: 'N11',
+  marketplace: 'Pazaryeri',
+  mock: 'Test ödemesi',
+};
+
+/** Ödeme durumu (payments.status) → Türkçe etiket */
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  pending: 'Bekliyor',
+  success: 'Ödendi',
+  failed: 'Başarısız',
+  refunded: 'İade edildi',
+};
+
+export function paymentMethodLabel(
+  payment?: { provider?: string | null } | null,
+): string {
+  const key = (payment?.provider || '').toLowerCase().trim();
+  if (!key) return '—';
+  return PAYMENT_METHOD_LABELS[key] || 'Diğer';
+}
+
+export function paymentStatusLabel(
+  payment?: { status?: string | null } | null,
+): string {
+  const key = (payment?.status || '').toLowerCase().trim();
+  if (!key) return '—';
+  return PAYMENT_STATUS_LABELS[key] || 'Bilinmiyor';
+}

@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import {
   ORDER_STATUS_LABELS,
+  paymentMethodLabel,
+  paymentStatusLabel,
   resolveOrderSource,
 } from '@/lib/order-display';
 import { asPaged, formatMoney } from '@/lib/utils';
@@ -245,6 +247,29 @@ function OrdersPageInner() {
                 {ORDER_STATUS_LABELS[r.status] || r.status}
               </span>
             ),
+          },
+          {
+            key: 'payment',
+            header: 'Ödeme',
+            render: (r) =>
+              r.payment ? (
+                <div>
+                  <div className="text-sm">{paymentMethodLabel(r.payment)}</div>
+                  <div
+                    className={`text-xs ${
+                      r.payment.status === 'success'
+                        ? 'text-accent'
+                        : r.payment.status === 'failed'
+                          ? 'text-danger'
+                          : 'text-muted'
+                    }`}
+                  >
+                    {paymentStatusLabel(r.payment)}
+                  </div>
+                </div>
+              ) : (
+                <span className="text-xs text-muted">—</span>
+              ),
           },
           {
             key: 'total',

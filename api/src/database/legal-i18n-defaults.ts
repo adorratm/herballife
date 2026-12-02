@@ -79,8 +79,9 @@ COMPLAINTS: {{seller.email}} · {{seller.phone}}.`,
 2. Withdrawal: 14 days from delivery.
 3. Non-returnable: opened food/supplements, personalized or damaged goods (except defects).
 4. Return address: {{seller.address}}
-5. Refunds within 14 days after inspection.
-6. Contact: {{seller.email}} · {{seller.phone}}`,
+5. Return shipping: free when sent with our designated carrier and the return code we provide. If you use another carrier, the shipping cost is yours and may be deducted from your refund. For defective or wrong items, return shipping is always on us.
+6. Refunds within 14 days after inspection.
+7. Contact: {{seller.email}} · {{seller.phone}}`,
   },
   teslimat: {
     title: 'Delivery & Shipping Terms',
@@ -186,8 +187,9 @@ Beschwerden: {{seller.email}} · {{seller.phone}}.`,
 2. Widerruf: 14 Tage ab Lieferung
 3. Ausgeschlossen: geöffnete Lebensmittel/Nahrungsergänzungsmittel, personalisierte oder beschädigte Waren
 4. Rücksendeadresse: {{seller.address}}
-5. Erstattung innerhalb von 14 Tagen nach Prüfung
-6. Kontakt: {{seller.email}} · {{seller.phone}}`,
+5. Rücksendekosten: kostenlos bei Versand mit unserem Vertragsspediteur und dem mitgeteilten Rücksendecode. Bei Nutzung eines anderen Versanddienstes tragen Sie die Kosten; sie können von der Erstattung abgezogen werden. Bei mangelhafter oder falscher Ware tragen wir die Rücksendekosten.
+6. Erstattung innerhalb von 14 Tagen nach Prüfung
+7. Kontakt: {{seller.email}} · {{seller.phone}}`,
   },
   teslimat: {
     title: 'Liefer- und Versandbedingungen',
@@ -293,8 +295,9 @@ Réclamations : {{seller.email}} · {{seller.phone}}.`,
 2. Rétractation : 14 jours après livraison
 3. Non retournables : denrées/compléments ouverts, biens personnalisés ou endommagés
 4. Adresse de retour : {{seller.address}}
-5. Remboursement sous 14 jours après contrôle
-6. Contact : {{seller.email}} · {{seller.phone}}`,
+5. Frais de retour : gratuits si le colis est envoyé avec notre transporteur partenaire et le code de retour communiqué. Si vous utilisez un autre transporteur, les frais sont à votre charge et peuvent être déduits du remboursement. Pour un produit défectueux ou erroné, les frais de retour sont à notre charge.
+6. Remboursement sous 14 jours après contrôle
+7. Contact : {{seller.email}} · {{seller.phone}}`,
   },
   teslimat: {
     title: 'Conditions de livraison',
@@ -400,8 +403,9 @@ Quejas: {{seller.email}} · {{seller.phone}}.`,
 2. Desistimiento: 14 días desde la entrega
 3. No retornables: alimentos/suplementos abiertos, productos personalizados o dañados
 4. Dirección de devolución: {{seller.address}}
-5. Reembolso en 14 días tras inspección
-6. Contacto: {{seller.email}} · {{seller.phone}}`,
+5. Gastos de devolución: gratuitos si se envía con nuestra empresa de transporte concertada y el código de devolución facilitado. Si utiliza otra empresa, los gastos corren de su cuenta y pueden descontarse del reembolso. En productos defectuosos o erróneos, los gastos de devolución corren de nuestra cuenta.
+6. Reembolso en 14 días tras inspección
+7. Contacto: {{seller.email}} · {{seller.phone}}`,
   },
   teslimat: {
     title: 'Condiciones de entrega y envío',

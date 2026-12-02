@@ -64,6 +64,16 @@ export class ReturnRequest extends BaseEntity {
   })
   refundAmount!: string | null;
 
+  /** Müşteriye yansıtılan kargo ücreti (TRY) — iade tutarından düşülür */
+  @Column({
+    name: 'shipping_deduction',
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    nullable: true,
+  })
+  shippingDeduction!: string | null;
+
   @Column({ name: 'reviewed_at', type: 'timestamptz', nullable: true })
   reviewedAt!: Date | null;
 

@@ -12,6 +12,8 @@ type ReturnRequest = {
   status: 'requested' | 'approved' | 'rejected' | 'completed';
   reason: string;
   adminNote?: string | null;
+  refundAmount?: string | number | null;
+  shippingDeduction?: string | number | null;
   createdAt?: string;
   order?: {
     id: string;
@@ -19,6 +21,7 @@ type ReturnRequest = {
     status: string;
     customerName: string;
     total: string | number;
+    shippingFee?: string | number | null;
     currency?: string;
   };
 };
@@ -40,6 +43,29 @@ export default function ReturnsPage() {
   const [refundAmounts, setRefundAmounts] = useState<Record<string, string>>(
     {},
   );
+  /** İadede kargo ücreti müşteriye yansıtılsın mı */
+  const [chargeShipping, setChargeShipping] = useState<
+    Record<string, boolean>
+  >({});
+  const [shippingFees, setShippingFees] = useState<Record<string, string>>(
+    {},
+  );
+
+  function defaultShippingFee(r: ReturnRequest): string {
+    const fee = Number(r.order?.shippingFee ?? 0);
+    return fee > 0 ? fee.toFixed(2) : '';
+  }
+
+  function netRefundPreview(r: ReturnRequest): number | null {
+    const total = Number(r.order?.total ?? NaN);
+    const raw = refundAmounts[r.id]?.trim();
+    const base = raw ? Number(raw) : total;
+    if (!Number.isFinite(base)) return null;
+    const fee = chargeShipping[r.id]
+      ? Number(shippingFees[r.id] ?? defaultShippingFee(r)) || 0
+      : 0;
+    return Math.round((base - fee) * 100) / 100;
+  }
 
   async function load() {
     setLoading(true);
@@ -80,12 +106,27 @@ export default function ReturnsPage() {
       ) {
         throw new Error('Geçerli bir iade tutarı girin');
       }
+      let shippingDeduction: number | undefined;
+      const req = items.find((x) => x.id === id);
+      if (status === 'approved' && chargeShipping[id] && req) {
+        const feeRaw = (shippingFees[id] ?? defaultShippingFee(req)).trim();
+        const fee = Number(feeRaw.replace(',', '.'));
+        if (!feeRaw || !Number.isFinite(fee) || fee <= 0) {
+          throw new Error('Müşteriye yansıtılacak kargo ücretini girin');
+        }
+        const net = netRefundPreview(req);
+        if (net != null && net <= 0) {
+          throw new Error('Kargo ücreti iade tutarından büyük olamaz');
+        }
+        shippingDeduction = fee;
+      }
       await api(`/orders/admin/return-requests/${id}`, {
         method: 'PATCH',
         body: {
           status,
           adminNote: notes[id]?.trim() || undefined,
           ...(refundAmount != null ? { refundAmount } : {}),
+          ...(shippingDeduction != null ? { shippingDeduction } : {}),
         },
       });
       await load();
@@ -189,6 +230,18 @@ export default function ReturnsPage() {
               {r.adminNote ? (
                 <p className="text-xs text-muted">Yönetici notu: {r.adminNote}</p>
               ) : null}
+              {r.refundAmount != null && r.status !== 'requested' ? (
+                <p className="text-xs text-muted">
+                  İade edilen:{' '}
+                  {formatMoney(r.refundAmount, r.order?.currency || 'TRY')}
+                  {r.shippingDeduction != null && Number(r.shippingDeduction) > 0
+                    ? ` · Müşteriye yansıtılan kargo: ${formatMoney(
+                        r.shippingDeduction,
+                        r.order?.currency || 'TRY',
+                      )}`
+                    : null}
+                </p>
+              ) : null}
 
               {r.status === 'requested' ? (
                 <div className="space-y-2 border-t border-border-muted pt-3">
@@ -215,6 +268,61 @@ export default function ReturnsPage() {
                     }
                     className="w-full border border-border-muted bg-background px-3 py-2 text-sm"
                   />
+                  {r.type === 'return' ? (
+                    <div className="space-y-2 border border-border-muted bg-background p-3">
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(chargeShipping[r.id])}
+                          onChange={(e) => {
+                            const on = e.target.checked;
+                            setChargeShipping((prev) => ({
+                              ...prev,
+                              [r.id]: on,
+                            }));
+                            if (on && shippingFees[r.id] === undefined) {
+                              setShippingFees((prev) => ({
+                                ...prev,
+                                [r.id]: defaultShippingFee(r),
+                              }));
+                            }
+                          }}
+                        />
+                        Kargo ücreti müşteriye yansıtılsın (iade tutarından düşülür)
+                      </label>
+                      {chargeShipping[r.id] ? (
+                        <>
+                          <input
+                            type="number"
+                            min={0.01}
+                            step="0.01"
+                            placeholder="Kargo ücreti (₺)"
+                            value={shippingFees[r.id] ?? ''}
+                            onChange={(e) =>
+                              setShippingFees((prev) => ({
+                                ...prev,
+                                [r.id]: e.target.value,
+                              }))
+                            }
+                            className="w-full border border-border-muted bg-surface px-3 py-2 text-sm"
+                          />
+                          {(() => {
+                            const net = netRefundPreview(r);
+                            return net != null ? (
+                              <p
+                                className={`text-xs ${
+                                  net <= 0 ? 'text-danger' : 'text-muted'
+                                }`}
+                              >
+                                Müşteriye iade edilecek tutar:{' '}
+                                {formatMoney(net, r.order?.currency || 'TRY')}
+                              </p>
+                            ) : null;
+                          })()}
+                        </>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"

@@ -26,6 +26,10 @@ export type NotificationTemplateContext = {
   opsEvent?: 'received' | 'paid';
   /** Müşteri dili (yoksa order.locale) */
   locale?: string;
+  /** return_approved: iade edilen tutar (TRY) */
+  refundAmount?: string;
+  /** return_approved: müşteriye yansıtılan iade kargo ücreti (TRY) */
+  shippingDeduction?: string;
 };
 
 const BRAND = 'Herbal Kapıda';
@@ -632,6 +636,21 @@ export function buildEmailContent(
     locale,
   });
   const totals = orderTotalMetaRows(ctx.order, locale);
+  const deductionNum = Number(ctx.shippingDeduction ?? 0);
+  const hasDeduction = Number.isFinite(deductionNum) && deductionNum > 0;
+  const refundRows: { label: string; value: string }[] = [];
+  if (hasDeduction) {
+    refundRows.push({
+      label: copy.returnShippingDeductionLabel,
+      value: `−${formatMoney(deductionNum, ctx.order.currency, locale)}`,
+    });
+  }
+  if (ctx.refundAmount != null && Number.isFinite(Number(ctx.refundAmount))) {
+    refundRows.push({
+      label: copy.refundAmountLabel,
+      value: formatMoney(ctx.refundAmount, ctx.order.currency, locale),
+    });
+  }
   const orderNoHtml = `<strong style="color:${C.cream};">${escapeHtml(orderNo)}</strong>`;
   const labelHtml = `<strong style="color:${C.accentSoft};">${escapeHtml(label)}</strong>`;
   const mail = (
@@ -750,15 +769,23 @@ export function buildEmailContent(
         html: mail({
           title: copy.returnApprovedTitle,
           greeting: copy.helloName(name),
-          paragraphs: [copy.returnApprovedBody(orderNoHtml)],
+          paragraphs: [
+            copy.returnApprovedBody(orderNoHtml),
+            ...(hasDeduction ? [copy.returnShippingDeductionNote] : []),
+          ],
           metaRows: [
             { label: copy.order, value: orderNo },
             { label: copy.status, value: label || copy.approved },
+            ...refundRows,
           ],
           extraHtml: detailsHtml,
           cta: { label: copy.myOrders, href: ordersUrl },
         }),
-        text: `${copy.helloName(name)} ${copy.returnApprovedText(orderNo)}\n\n${detailsText}\n\n${ordersUrl}`,
+        text: `${copy.helloName(name)} ${copy.returnApprovedText(orderNo)}${
+          refundRows.length
+            ? `\n\n${refundRows.map((r) => `${r.label}: ${r.value}`).join('\n')}`
+            : ''
+        }${hasDeduction ? `\n${copy.returnShippingDeductionNote}` : ''}\n\n${detailsText}\n\n${ordersUrl}`,
       };
     case 'return_rejected':
       return {

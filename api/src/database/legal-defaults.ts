@@ -100,7 +100,7 @@ Aşağıdaki hallerde cayma hakkı kullanılamaz / sınırlıdır (Yönetmelik m
 - Elektronik ortamda anında ifa edilen veya tüketicinin onayıyla ifasına başlanan dijital içerikler (varsa)
 
 MADDE 8 — İADE VE ÜCRET İADESİ
-Cayma hakkının usulüne uygun kullanılması halinde satıcı, ürünün iadesini takip eden en geç 14 gün içinde bedeli, alıcının ödeme yaptığı yönteme uygun şekilde iade eder. İade kargo koşulları “İptal ve İade” politikasında belirtilir.
+Cayma hakkının usulüne uygun kullanılması halinde satıcı, ürünün iadesini takip eden en geç 14 gün içinde bedeli, alıcının ödeme yaptığı yönteme uygun şekilde iade eder. Cayma halinde iade, satıcının bildirdiği anlaşmalı kargo firması ile yapıldığında kargo bedeli satıcıya aittir; alıcının başka bir kargo firması kullanması halinde iade kargo bedeli alıcıya aittir ve iade tutarından düşülebilir. Ayıplı ürünlerde iade kargo bedeli satıcıya aittir. Ayrıntılar “İptal ve İade” politikasında belirtilir.
 
 MADDE 9 — AYIPLI MAL
 6502 sayılı Kanun ve ilgili yönetmelikler kapsamında ayıplı mal hükümleri saklıdır. Ayıplı ürünlerde alıcı; ücretsiz onarım, değiştirme, bedel iadesi veya ayıp oranında indirim seçeneklerinden birini talep edebilir.
@@ -165,7 +165,10 @@ Mesafeli satışlarda, ürünü teslim aldığınız tarihten itibaren 14 gün i
 4. İade gönderimi
 Cayma onayından sonra ürünü, orijinal ambalajı bozulmamış ve yeniden satılabilir durumda, fatura/irsaliye ile birlikte aşağıdaki iade adresine göndermeniz gerekir:
 ${SELLER.address}
-Usulüne uygun caymalarda iade kargo bedeli politikamıza göre karşılanır; ayıplı üründe kargo satıcıya aittir.
+İade kargo bedeli:
+- Cayma hakkı kapsamındaki iadenizi, iade onayıyla birlikte size bildirilen anlaşmalı kargo firmamız ve iade kodu ile gönderdiğinizde kargo bedeli satıcıya aittir.
+- Anlaşmalı kargo firması dışında bir firma ile veya iade kodu kullanılmadan gönderilen iadelerde kargo bedeli alıcıya aittir. Bu bedelin satıcı tarafından ödenmesi halinde, ödenen kargo ücreti iade tutarından düşülür.
+- Ayıplı, hasarlı veya yanlış gönderilen ürünlerde iade kargo bedeli her durumda satıcıya aittir.
 
 5. Ücret iadesi
 Ürün tarafımıza ulaştıktan ve kontrol edildikten sonra, ödemenin yapıldığı karta/yönteme en geç 14 gün içinde iade edilir. Banka süreçleri nedeniyle kartınıza yansıma süresi bankanıza göre değişebilir.

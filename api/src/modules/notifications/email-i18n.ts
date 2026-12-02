@@ -247,6 +247,9 @@ export type EmailCopy = {
   returnApprovedBody: (orderNoHtml: string) => string;
   returnApprovedText: (orderNo: string) => string;
   approved: string;
+  refundAmountLabel: string;
+  returnShippingDeductionLabel: string;
+  returnShippingDeductionNote: string;
   returnRejectedTitle: string;
   returnRejectedSubject: (orderNo: string) => string;
   returnRejectedBody: (orderNoHtml: string) => string;
@@ -399,6 +402,10 @@ function buildCopy(locale: EmailLocale): EmailCopy {
       returnApprovedText: (n) =>
         `Your cancel/return request for ${n} was approved.`,
       approved: 'Approved',
+      refundAmountLabel: 'Refunded amount',
+      returnShippingDeductionLabel: 'Return shipping charged',
+      returnShippingDeductionNote:
+        'The return shipping fee has been deducted from your refund.',
       returnRejectedTitle: 'Request outcome',
       returnRejectedSubject: (n) => `Return / cancel request — ${n}`,
       returnRejectedBody: (h) =>
@@ -533,6 +540,10 @@ function buildCopy(locale: EmailLocale): EmailCopy {
       returnApprovedText: (n) =>
         `Ihre Storno-/Rückgabeanfrage für ${n} wurde genehmigt.`,
       approved: 'Genehmigt',
+      refundAmountLabel: 'Erstattungsbetrag',
+      returnShippingDeductionLabel: 'Abgezogene Rücksendekosten',
+      returnShippingDeductionNote:
+        'Die Rücksendekosten wurden von Ihrer Erstattung abgezogen.',
       returnRejectedTitle: 'Anfrageergebnis',
       returnRejectedSubject: (n) => `Storno-/Rückgabeanfrage — ${n}`,
       returnRejectedBody: (h) =>
@@ -669,6 +680,10 @@ function buildCopy(locale: EmailLocale): EmailCopy {
       returnApprovedText: (n) =>
         `Votre demande d'annulation/retour pour ${n} a été approuvée.`,
       approved: 'Approuvée',
+      refundAmountLabel: 'Montant remboursé',
+      returnShippingDeductionLabel: 'Frais de retour déduits',
+      returnShippingDeductionNote:
+        'Les frais de retour ont été déduits de votre remboursement.',
       returnRejectedTitle: 'Résultat de la demande',
       returnRejectedSubject: (n) => `Demande d'annulation / retour — ${n}`,
       returnRejectedBody: (h) =>
@@ -806,6 +821,10 @@ function buildCopy(locale: EmailLocale): EmailCopy {
       returnApprovedText: (n) =>
         `Tu solicitud de cancelación/devolución de ${n} fue aprobada.`,
       approved: 'Aprobada',
+      refundAmountLabel: 'Importe reembolsado',
+      returnShippingDeductionLabel: 'Gastos de devolución descontados',
+      returnShippingDeductionNote:
+        'Los gastos de envío de la devolución se han descontado de su reembolso.',
       returnRejectedTitle: 'Resultado de la solicitud',
       returnRejectedSubject: (n) =>
         `Solicitud de cancelación / devolución — ${n}`,
@@ -939,6 +958,10 @@ function buildCopy(locale: EmailLocale): EmailCopy {
       `${h} için talebiniz onaylandı. Ödeme iadesi tamamlandığında bildirim alacaksınız.`,
     returnApprovedText: (n) => `${n} iptal/iade talebiniz onaylandı.`,
     approved: 'Onaylandı',
+    refundAmountLabel: 'İade tutarı',
+    returnShippingDeductionLabel: 'Kesilen iade kargo ücreti',
+    returnShippingDeductionNote:
+      'İade kargo ücreti, iade tutarınızdan düşülmüştür.',
     returnRejectedTitle: 'Talep sonucu',
     returnRejectedSubject: (n) => `İade / iptal talebiniz — ${n}`,
     returnRejectedBody: (h) =>
