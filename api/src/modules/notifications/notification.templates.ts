@@ -23,7 +23,7 @@ export type NotificationTemplateContext = {
   frontendUrl: string;
   adminUrl?: string;
   /** Admin sipariş maili: received | paid */
-  opsEvent?: 'received' | 'paid';
+  opsEvent?: 'received' | 'paid' | 'late_payment';
   /** Müşteri dili (yoksa order.locale) */
   locale?: string;
   /** return_approved: iade edilen tutar (TRY) */
@@ -689,6 +689,32 @@ export function buildEmailContent(
         locale: 'tr',
       });
       const opsTotals = orderTotalMetaRows(ctx.order, 'tr');
+      if (ctx.opsEvent === 'late_payment') {
+        const amount = formatMoney(
+          ctx.order.payment?.amount ?? ctx.order.total,
+          ctx.order.currency,
+          'tr',
+        );
+        const detailUrl = `${adminBase}/siparisler/${ctx.order.id}`;
+        return {
+          subject: `⚠ İptal edilmiş siparişe ödeme geldi — ${orderNo} · ${amount}`,
+          html: renderBrandedEmail({
+            title: 'İade gerekli',
+            greeting: 'Kapalı siparişe ödeme alındı',
+            paragraphs: [
+              `<strong style="color:${C.cream};">${escapeHtml(orderNo)}</strong> iptal/iade edilmiş durumdayken PayTR üzerinden <strong style="color:${C.cream};">${escapeHtml(amount)}</strong> başarılı ödeme geldi.`,
+              'Sipariş durumu değiştirilmedi, stok düşülmedi ve müşteriye ödeme e-postası gönderilmedi. Sipariş detayındaki “Ödemeyi iade et” butonuyla tutarı müşteriye iade edin veya müşteriyle iletişime geçin.',
+              `${escapeHtml(ctx.order.customerName)} · ${escapeHtml(ctx.order.customerEmail)} · ${escapeHtml(formatPhoneDisplay(ctx.order.customerPhone))}`,
+            ],
+            metaRows: opsTotals,
+            extraHtml: opsDetailsHtml,
+            cta: { label: 'Siparişi aç', href: detailUrl },
+            siteUrl,
+            locale: 'tr',
+          }),
+          text: `İptal edilmiş siparişe ödeme geldi: ${orderNo} · ${amount}\nİade gerekli: ${detailUrl}\n\n${opsDetailsText}`,
+        };
+      }
       return {
         subject: isPaid
           ? `Yeni ödeme — ${orderNo} · ${formatMoney(ctx.order.total, ctx.order.currency, 'tr')}`

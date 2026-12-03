@@ -49,6 +49,47 @@ export class PaymentFulfillmentService {
     }
 
     const previous = order.status;
+    const closed =
+      previous === OrderStatus.CANCELLED || previous === OrderStatus.REFUNDED;
+
+    if (closed) {
+      // İptal/iade edilmiş siparişe geç gelen ödeme: siparişi “Ödendi” yapma,
+      // stok düşme / fiş / müşteri e-postası tetikleme. Admin’e bildir; para
+      // admin panelinden tek tıkla iade edilir.
+      if (success) {
+        this.logger.warn(
+          `Kapalı (${previous}) siparişe başarılı ödeme geldi: ${order.orderNumber} — iade gerekli`,
+        );
+        payment.rawResponse = {
+          ...(payment.rawResponse || {}),
+          latePaymentOnClosedOrder: true,
+        };
+        await this.em.save(payment);
+        if (order.archivedAt) {
+          // Silinen siparişte gözden kaçmasın
+          order.archivedAt = null;
+          order.archivedById = null;
+          await this.em.save(order);
+        }
+        try {
+          await this.notifications.notifyLatePaymentOnClosedOrder(order.id);
+        } catch (err) {
+          this.logger.error(
+            `Geç ödeme bildirimi gönderilemedi (${order.orderNumber}): ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          );
+        }
+      }
+      return {
+        success,
+        paymentStatus: payment.status,
+        orderId: order.id,
+        orderNumber: order.orderNumber ?? null,
+        orderStatus: order.status,
+      };
+    }
+
     order.status = success ? OrderStatus.PAID : OrderStatus.PENDING_PAYMENT;
     await this.em.save(order);
 

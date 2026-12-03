@@ -23,6 +23,7 @@ import {
 } from '@nestjs/swagger';
 import { OrdersService } from '@modules/orders/orders.service';
 import {
+  ArchiveOrderDto,
   CreateOrderDto,
   CreateReturnRequestDto,
   GuestOrderLookupDto,
@@ -33,7 +34,7 @@ import {
 import { Public } from '@common/decorators/public.decorator';
 import { Roles } from '@common/decorators/roles.decorator';
 import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { isOpsRole, OPS_ROLES, User } from '@entities/user.entity';
+import { isOpsRole, OPS_ROLES, User, UserRole } from '@entities/user.entity';
 import { InvoiceEmailService } from '@modules/notifications/invoice-email.service';
 
 @ApiTags('orders')
@@ -105,6 +106,36 @@ export class OrdersController {
     @CurrentUser() user: User,
   ) {
     return this.ordersService.reviewReturnRequest(requestId, user.id, dto);
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post(':id/archive')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: siparişi sil (arşivle — kayıt korunur)' })
+  archive(
+    @Param('id') id: string,
+    @Body() dto: ArchiveOrderDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.ordersService.archiveOrder(id, user.id, dto?.reason);
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post(':id/refund-late-payment')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Admin: iptal edilmiş siparişe sonradan gelen PayTR ödemesini iade et',
+  })
+  refundLatePayment(@Param('id') id: string, @CurrentUser() user: User) {
+    return this.ordersService.refundLatePayment(id, user.id);
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post(':id/unarchive')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: silinen (arşivlenen) siparişi geri al' })
+  unarchive(@Param('id') id: string) {
+    return this.ordersService.unarchiveOrder(id);
   }
 
   @Roles(...OPS_ROLES)

@@ -319,3 +319,19 @@ export function opsAccessDecisionCopy(approved: boolean): InboxCopy {
     payload: {},
   };
 }
+
+export function latePaymentOnClosedOrderCopy(
+  orderNumber: string,
+  orderId: string,
+): InboxCopy {
+  return {
+    audience: InboxAudience.OPS,
+    category: InboxCategory.OPS_ORDERS,
+    type: 'late_payment_on_closed_order',
+    title: 'İptal edilmiş siparişe ödeme geldi',
+    body: `${orderNumber} için ödeme alındı ama sipariş iptal/iade durumunda. İade gerekli.`,
+    href: `/siparisler/${orderId}`,
+    orderId,
+    payload: { orderNumber },
+  };
+}

@@ -36,6 +36,7 @@ import {
 import { InboxService } from '@modules/notifications/inbox.service';
 import {
   OPS_ACCESS_REJECT_REASON,
+  latePaymentOnClosedOrderCopy,
   opsAccessDecisionCopy,
   opsAccessRequestedCopy,
 } from '@modules/notifications/inbox.templates';
@@ -86,7 +87,7 @@ export class NotificationsService {
    */
   async enqueueOrderOpsAlert(
     orderId: string,
-    event: 'received' | 'paid',
+    event: 'received' | 'paid' | 'late_payment',
   ): Promise<void> {
     const emails = await this.resolveOrderAlertEmails();
     if (!emails.length) {
@@ -221,6 +222,27 @@ export class NotificationsService {
     });
   }
 
+  /**
+   * İptal/iade edilmiş siparişe başarılı ödeme geldi — ops inbox + sipariş
+   * bildirim e-posta adreslerine uyarı. Para iadesi admin panelinden yapılır.
+   */
+  async notifyLatePaymentOnClosedOrder(orderId: string): Promise<void> {
+    const order = await this.em.findOne(Order, { where: { id: orderId } });
+    if (!order) return;
+    try {
+      await this.inbox.notifyOps(
+        latePaymentOnClosedOrderCopy(order.orderNumber, order.id),
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Late payment inbox failed: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+    await this.enqueueOrderOpsAlert(order.id, 'late_payment');
+  }
+
   /** Yeni personel erişim talebi — admin inbox */
   async notifyOpsAccessRequested(input: {
     name?: string | null;
@@ -303,7 +325,7 @@ export class NotificationsService {
 
     const order = await this.em.findOne(Order, {
       where: { id: payload.orderId },
-      relations: { items: { product: true } },
+      relations: { items: { product: true }, payment: true },
     });
     if (!order) {
       this.logger.warn(`Order not found for notification: ${payload.orderId}`);
@@ -320,8 +342,10 @@ export class NotificationsService {
     const frontendUrl = resolveFrontendUrl(this.config);
     const adminUrl = resolveAdminUrl(this.config);
     const opsEventRaw = payload.context?.opsEvent;
-    const opsEvent: 'received' | 'paid' | undefined =
-      opsEventRaw === 'paid' || opsEventRaw === 'received'
+    const opsEvent: 'received' | 'paid' | 'late_payment' | undefined =
+      opsEventRaw === 'paid' ||
+      opsEventRaw === 'received' ||
+      opsEventRaw === 'late_payment'
         ? opsEventRaw
         : undefined;
     const locale =

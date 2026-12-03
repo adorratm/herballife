@@ -323,6 +323,12 @@ export class OrdersService {
       .leftJoinAndSelect('o.shipments', 'shipments')
       .orderBy('o.created_at', 'DESC');
 
+    if (query.archived) {
+      qb.andWhere('o.archived_at IS NOT NULL');
+    } else {
+      qb.andWhere('o.archived_at IS NULL');
+    }
+
     if (query.status) {
       qb.andWhere('o.status = :status', { status: query.status });
     }
@@ -346,6 +352,141 @@ export class OrdersService {
       .take(limit)
       .getManyAndCount();
     return paginateResult(items, total, page, limit);
+  }
+
+  /**
+   * Admin “sipariş sil” → arşivle. Kayıt, ödeme, fatura ve muhasebe verisi korunur;
+   * sipariş yalnızca admin listesinden gizlenir.
+   * Ödemesi alınmış / hazırlanan / kargodaki siparişler önce iptal edilmeli.
+   * Ödeme bekleyen sipariş iptal edilir ve düşülen stok geri eklenir.
+   */
+  async archiveOrder(
+    id: string,
+    adminUserId: string,
+    reason?: string,
+  ): Promise<Order> {
+    const order = await this.findById(id);
+    if (order.archivedAt) {
+      throw new BadRequestException('Sipariş zaten silinmiş (arşivde)');
+    }
+
+    const blocked: OrderStatus[] = [
+      OrderStatus.PAID,
+      OrderStatus.PROCESSING,
+      OrderStatus.SHIPPED,
+    ];
+    if (blocked.includes(order.status)) {
+      throw new BadRequestException(
+        'Ödemesi alınmış veya süreci devam eden sipariş silinemez. Önce iptal edin (gerekirse iade yapın), sonra silin.',
+      );
+    }
+
+    const openRequest = await this.em.findOne(ReturnRequest, {
+      where: { orderId: id, status: ReturnRequestStatus.REQUESTED },
+    });
+    if (openRequest) {
+      throw new BadRequestException(
+        'Bu siparişin bekleyen bir iade/iptal talebi var. Önce talebi sonuçlandırın.',
+      );
+    }
+
+    if (order.status === OrderStatus.PENDING_PAYMENT) {
+      const previous = order.status;
+      order.status = OrderStatus.CANCELLED;
+      await this.em.save(order);
+      try {
+        await this.inventory.maybeRestoreOnStatusChange(
+          order.id,
+          previous,
+          OrderStatus.CANCELLED,
+        );
+      } catch (err) {
+        this.logger.warn(
+          `Stock restore on archive failed for ${order.id}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
+
+    order.archivedAt = new Date();
+    order.archivedById = adminUserId;
+    order.archiveReason = reason?.trim() || null;
+    await this.em.save(order);
+    this.logger.log(
+      `Sipariş arşivlendi: ${order.orderNumber} (admin ${adminUserId})`,
+    );
+    return this.findById(id);
+  }
+
+  /**
+   * İptal/iade edilmiş siparişe sonradan gelen PayTR ödemesini tamamen iade et.
+   * Sipariş durumu değişmez; ödeme “iade edildi” olarak işaretlenir.
+   */
+  async refundLatePayment(id: string, adminUserId: string): Promise<Order> {
+    const order = await this.findById(id);
+    const payment = order.payment;
+    if (
+      order.status !== OrderStatus.CANCELLED &&
+      order.status !== OrderStatus.REFUNDED
+    ) {
+      throw new BadRequestException(
+        'Bu işlem yalnızca iptal/iade edilmiş siparişlerde kullanılabilir',
+      );
+    }
+    if (
+      !payment ||
+      payment.provider !== 'paytr' ||
+      payment.status !== PaymentStatus.SUCCESS ||
+      !payment.conversationId
+    ) {
+      throw new BadRequestException('İade edilecek PayTR ödemesi bulunamadı');
+    }
+    const amount = Number(payment.amount || order.total);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new BadRequestException('Geçersiz ödeme tutarı');
+    }
+
+    let refundResult: Awaited<ReturnType<typeof this.paytr.refund>>;
+    try {
+      refundResult = await this.paytr.refund({
+        merchantOid: payment.conversationId,
+        returnAmount: amount.toFixed(2),
+        referenceNo: `LP-${order.id.slice(0, 8)}`,
+      });
+    } catch (err) {
+      throw new BadRequestException(
+        err instanceof Error
+          ? `Ödeme iadesi başarısız: ${err.message}`
+          : 'Ödeme iadesi başarısız',
+      );
+    }
+
+    payment.status = PaymentStatus.REFUNDED;
+    payment.rawResponse = {
+      ...(payment.rawResponse || {}),
+      latePaymentOnClosedOrder: true,
+      latePaymentRefund: refundResult,
+      latePaymentRefundedBy: adminUserId,
+      latePaymentRefundedAt: new Date().toISOString(),
+    };
+    await this.em.save(payment);
+    this.logger.log(
+      `Geç ödeme iade edildi: ${order.orderNumber} ${amount.toFixed(2)} (admin ${adminUserId})`,
+    );
+    return this.findById(id);
+  }
+
+  async unarchiveOrder(id: string): Promise<Order> {
+    const order = await this.findById(id);
+    if (!order.archivedAt) {
+      throw new BadRequestException('Sipariş arşivde değil');
+    }
+    order.archivedAt = null;
+    order.archivedById = null;
+    order.archiveReason = null;
+    await this.em.save(order);
+    return this.findById(id);
   }
 
   /**

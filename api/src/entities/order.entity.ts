@@ -143,6 +143,16 @@ export class Order extends BaseEntity {
   @Column({ name: 'delivered_at', type: 'timestamptz', nullable: true })
   deliveredAt!: Date | null;
 
+  /** Admin panelinden “silindi” (arşivlendi) — kayıt korunur, listede gizlenir */
+  @Column({ name: 'archived_at', type: 'timestamptz', nullable: true })
+  archivedAt!: Date | null;
+
+  @Column({ name: 'archived_by_id', type: 'uuid', nullable: true })
+  archivedById!: string | null;
+
+  @Column({ name: 'archive_reason', type: 'text', nullable: true })
+  archiveReason!: string | null;
+
   @OneToMany('OrderItem', 'order', { cascade: true })
   items!: OrderItem[];
 

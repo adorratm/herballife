@@ -65,6 +65,86 @@ export default function OrderDetailPage() {
     'earchive',
   );
   const [invoiceEmailBusy, setInvoiceEmailBusy] = useState(false);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+
+  const ARCHIVABLE: OrderStatus[] = [
+    'pending_payment',
+    'cancelled',
+    'refunded',
+    'delivered',
+  ];
+
+  async function archiveOrder() {
+    if (!order) return;
+    const reason = window.prompt(
+      `${order.orderNumber} siparişi silinsin mi?\n\nSipariş listeden kaldırılır ama kayıt, ödeme ve muhasebe verileri arşivde saklanır; "Silinen siparişler"den geri alınabilir.` +
+        (order.status === 'pending_payment'
+          ? '\n\nÖdeme bekleyen sipariş iptal edilecek ve stok geri eklenecek.'
+          : '') +
+        '\n\nSilme nedeni (isteğe bağlı):',
+      '',
+    );
+    if (reason === null) return;
+    setArchiveBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api(`/orders/${id}/archive`, {
+        method: 'POST',
+        body: { reason: reason.trim() || undefined },
+      });
+      router.push('/siparisler');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sipariş silinemedi');
+      setArchiveBusy(false);
+    }
+  }
+
+  const [lateRefundBusy, setLateRefundBusy] = useState(false);
+
+  async function refundLatePayment() {
+    if (!order?.payment) return;
+    const amount = formatMoney(
+      order.payment.amount ?? order.total,
+      order.currency || 'TRY',
+    );
+    if (
+      !window.confirm(
+        `${order.orderNumber} için alınan ${amount} PayTR üzerinden müşterinin kartına iade edilsin mi?\n\nBu işlem geri alınamaz.`,
+      )
+    )
+      return;
+    setLateRefundBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api(`/orders/${id}/refund-late-payment`, {
+        method: 'POST',
+        body: {},
+      });
+      setMessage(`${amount} iade edildi`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'İade yapılamadı');
+    } finally {
+      setLateRefundBusy(false);
+    }
+  }
+
+  async function unarchiveOrder() {
+    setArchiveBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api(`/orders/${id}/unarchive`, { method: 'POST', body: {} });
+      setMessage('Sipariş geri alındı');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Geri alınamadı');
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -263,6 +343,48 @@ export default function OrderDetailPage() {
           {message}
         </p>
       ) : null}
+      {(order.status === 'cancelled' || order.status === 'refunded') &&
+      order.payment?.provider === 'paytr' &&
+      order.payment?.status === 'success' ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-danger bg-surface px-3 py-3 text-sm">
+          <div>
+            <p className="font-medium text-danger">
+              Bu sipariş {order.status === 'cancelled' ? 'iptal' : 'iade'}{' '}
+              edilmiş ama ödemesi alınmış görünüyor.
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Müşteri ödemeyi sipariş kapandıktan sonra tamamlamış olabilir.
+              Tutar ({formatMoney(order.payment.amount ?? order.total, order.currency || 'TRY')})
+              müşteriye iade edilmeli.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={lateRefundBusy}
+            onClick={() => void refundLatePayment()}
+            className="bg-danger px-4 py-2 text-sm text-white disabled:opacity-50"
+          >
+            {lateRefundBusy ? 'İade ediliyor…' : 'Ödemeyi iade et'}
+          </button>
+        </div>
+      ) : null}
+      {order.archivedAt ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-danger/40 bg-surface px-3 py-2 text-sm">
+          <span className="text-danger">
+            Bu sipariş silindi (arşivde) ·{' '}
+            {new Date(order.archivedAt).toLocaleString('tr-TR')}
+            {order.archiveReason ? ` · Neden: ${order.archiveReason}` : ''}
+          </span>
+          <button
+            type="button"
+            disabled={archiveBusy}
+            onClick={() => void unarchiveOrder()}
+            className="border border-border-muted px-3 py-1.5 text-xs hover:border-accent disabled:opacity-50"
+          >
+            Geri al
+          </button>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -283,11 +405,29 @@ export default function OrderDetailPage() {
             </span>
           </div>
         </div>
-        {order.createdAt ? (
-          <p className="text-xs text-muted">
-            {new Date(order.createdAt).toLocaleString('tr-TR')}
-          </p>
-        ) : null}
+        <div className="flex flex-col items-end gap-2">
+          {order.createdAt ? (
+            <p className="text-xs text-muted">
+              {new Date(order.createdAt).toLocaleString('tr-TR')}
+            </p>
+          ) : null}
+          {!order.archivedAt ? (
+            ARCHIVABLE.includes(order.status) ? (
+              <button
+                type="button"
+                disabled={archiveBusy}
+                onClick={() => void archiveOrder()}
+                className="border border-danger px-3 py-1.5 text-xs text-danger hover:bg-danger hover:text-white disabled:opacity-50"
+              >
+                {archiveBusy ? 'Siliniyor…' : 'Siparişi sil'}
+              </button>
+            ) : (
+              <p className="max-w-56 text-right text-[11px] text-muted">
+                Silmek için önce siparişi iptal edin.
+              </p>
+            )
+          ) : null}
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

@@ -45,6 +45,7 @@ function OrdersPageInner() {
   const [q, setQ] = useState(initialQ);
   const [status, setStatus] = useState('');
   const [sourceChip, setSourceChip] = useState<SourceChip>('');
+  const [showArchived, setShowArchived] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -63,6 +64,7 @@ function OrdersPageInner() {
       });
       if (nextQ.trim()) params.set('q', nextQ.trim());
       if (nextStatus) params.set('status', nextStatus);
+      if (showArchived) params.set('archived', 'true');
       const data = await api<unknown>(`/orders/admin/all?${params}`);
       const paged = asPaged<Order>(data, limit);
       let items = paged.items;
@@ -102,7 +104,7 @@ function OrdersPageInner() {
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, status, sourceChip]);
+  }, [page, status, sourceChip, showArchived]);
 
   function applySource(chip: SourceChip) {
     setPage(1);
@@ -146,7 +148,27 @@ function OrdersPageInner() {
         >
           Site
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setPage(1);
+            setShowArchived((v) => !v);
+          }}
+          className={`btn-motion ml-auto border px-3 py-1.5 text-xs uppercase tracking-wider ${
+            showArchived
+              ? 'border-danger bg-danger text-white'
+              : 'border-border-muted text-muted hover:border-danger'
+          }`}
+        >
+          {showArchived ? 'Silinenleri gizle' : 'Silinen siparişler'}
+        </button>
       </div>
+      {showArchived ? (
+        <p className="border border-border-muted bg-surface px-3 py-2 text-sm text-muted">
+          Silinen (arşivlenen) siparişler gösteriliyor. Kayıtlar, ödeme ve
+          muhasebe verileri korunur; detaydan geri alınabilir.
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-end gap-3 border border-border-muted bg-surface p-3">
         <label className="block min-w-48 flex-1 text-sm">

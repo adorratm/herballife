@@ -128,6 +128,9 @@ export type Order = {
   id: string;
   orderNumber: string;
   status: OrderStatus;
+  /** Admin panelinden silindi (arşivlendi) */
+  archivedAt?: string | null;
+  archiveReason?: string | null;
   customerEmail: string;
   customerName: string;
   customerPhone: string;

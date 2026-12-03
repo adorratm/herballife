@@ -1,5 +1,6 @@
 import {
   IsEmail,
+  IsBoolean,
   IsEnum,
   IsIn,
   IsInt,
@@ -210,6 +211,13 @@ export class OrderQueryDto {
   @MaxLength(120)
   q?: string;
 
+  /** true = yalnızca arşivlenen (silinen) siparişler; varsayılan: arşiv hariç */
+  @ApiPropertyOptional({ enum: ['true', 'false'] })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true' || value === '1')
+  @IsBoolean()
+  archived?: boolean;
+
   @ApiPropertyOptional({ enum: OrderStatus })
   @IsOptional()
   @IsString()
@@ -294,4 +302,12 @@ export class ReviewReturnRequestDto {
   @IsNumber()
   @Min(0)
   shippingDeduction?: number;
+}
+
+export class ArchiveOrderDto {
+  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
 }
