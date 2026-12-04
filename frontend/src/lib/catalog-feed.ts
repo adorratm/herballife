@@ -30,11 +30,16 @@ export function escapeXml(value: string) {
     .replace(/'/g, "&apos;");
 }
 
+/**
+ * Feed açıklaması: tam ürün açıklaması (içerik / takviye içeriği dahil) önce gelir.
+ * Kısa ve SEO açıklamaları yalnızca tam açıklama yoksa kullanılır; Merchant Center
+ * "Takviye İçeriği" gibi ayrıntıları tam metinde arar.
+ */
 export function catalogProductDescription(product: Product, max = 5000) {
   return (
-    product.seoDescription ||
-    product.shortDescription ||
     (product.description ? stripHtml(product.description) : "") ||
+    product.shortDescription ||
+    product.seoDescription ||
     product.name
   ).slice(0, max);
 }
