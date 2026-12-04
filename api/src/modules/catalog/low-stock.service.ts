@@ -5,6 +5,8 @@ import { EntityManager, LessThanOrEqual } from 'typeorm';
 import { Product } from '@entities/product.entity';
 import { ProductVariant } from '@entities/product-variant.entity';
 import { AdminAllowlist } from '@entities/admin-allowlist.entity';
+import { User } from '@entities/user.entity';
+import { NotificationPreference } from '@entities/notification-preference.entity';
 import {
   NotificationChannel,
   NotificationLog,
@@ -148,13 +150,28 @@ export class LowStockService {
     const rows = await this.em.find(AdminAllowlist, {
       where: { active: true },
     });
-    return [
+    const candidates = [
       ...new Set(
         [...extra, ...rows.map((r) => r.email)]
           .map((e) => e.toLowerCase().trim())
           .filter(Boolean),
       ),
     ];
+    if (!candidates.length) return candidates;
+
+    // Panelde "Bildirimler → Düşük stok" tercihini kapatan kullanıcılara e-posta gönderme.
+    const optedOut = await this.em
+      .createQueryBuilder(NotificationPreference, 'np')
+      .innerJoin(User, 'u', 'u.id = np.user_id')
+      .select('LOWER(u.email)', 'email')
+      .where('np.ops_stock_enabled = false')
+      .andWhere('LOWER(u.email) IN (:...emails)', { emails: candidates })
+      .getRawMany<{ email: string }>();
+    const skip = new Set(optedOut.map((r) => r.email));
+    if (skip.size) {
+      this.logger.log(`Low stock alert: ${skip.size} recipient(s) opted out`);
+    }
+    return candidates.filter((e) => !skip.has(e));
   }
 
   private async wasAlertedRecently(row: LowStockRow): Promise<boolean> {
